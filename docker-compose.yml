@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  backend:
+    build: .
+    container_name: oceanguardian_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_MODE=mock
+      # Uncomment and add your key here for live mode:
+      # - GEMINI_API_KEY=YOUR_GEMINI_KEY
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto_broker
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    restart: unless-stopped

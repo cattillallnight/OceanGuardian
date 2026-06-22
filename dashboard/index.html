@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ocean Guardian AI — 3-Agent MAS with XAI | ResFes 2026</title>
+<meta name="description" content="Real-time 3-Agent MAS security dashboard for Vietnamese aquaculture IoT. XAI: Isolation Forest + LSTM + Suricata + Gemini 2.0 Flash CoT reasoning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────────────────────────── -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo">
+      <span class="logo-icon">🌊</span>
+      <div>
+        <div class="logo-name">Ocean Guardian AI</div>
+        <div class="logo-sub">PacketPhantom · ResFes 2026 · v3.0</div>
+      </div>
+    </div>
+  </div>
+  <div class="header-center">
+    <div class="system-status" id="systemStatus">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Connecting…</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="badge badge-blue">3 Agents</span>
+    <span class="badge badge-purple">Gemini 2.0 Flash</span>
+    <span class="badge badge-green">4-Layer XAI</span>
+    <span class="badge badge-teal" id="geminiModeBadge">mock</span>
+  </div>
+</header>
+
+<!-- ── NAVIGATION TABS ────────────────────────────────────────────── -->
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="monitor" onclick="switchTab('monitor')">
+    📡 Live Monitor
+  </button>
+  <button class="tab-btn" data-tab="xai" onclick="switchTab('xai')">
+    🔍 XAI Explain
+  </button>
+  <button class="tab-btn" data-tab="experiment" onclick="switchTab('experiment')">
+    🧪 Experiment Lab
+  </button>
+  <button class="tab-btn" data-tab="metrics" onclick="switchTab('metrics')">
+    📊 Metrics
+  </button>
+  <button class="tab-btn" data-tab="architecture" onclick="switchTab('architecture')">
+    🏗️ Architecture
+  </button>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     TAB 1 : LIVE MONITOR
+════════════════════════════════════════════════════════════════════ -->
+<div id="tab-monitor" class="tab-content active">
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-icon">📡</div><div>
+      <div class="stat-value" id="sTotalReadings">0</div>
+      <div class="stat-label">Readings</div></div></div>
+    <div class="stat-card"><div class="stat-icon">🚨</div><div>
+      <div class="stat-value" id="sAttacks">0</div>
+      <div class="stat-label">Attacks Confirmed</div></div></div>
+    <div class="stat-card"><div class="stat-icon">🔬</div><div>
+      <div class="stat-value" id="sSensorAnom">0</div>
+      <div class="stat-label">Sensor Anomalies</div></div></div>
+    <div class="stat-card"><div class="stat-icon">🛡️</div><div>
+      <div class="stat-value" id="sNetAlerts">0</div>
+      <div class="stat-label">Network Alerts</div></div></div>
+    <div class="stat-card"><div class="stat-icon">🧠</div><div>
+      <div class="stat-value" id="sXaiReports">0</div>
+      <div class="stat-label">XAI Reports</div></div></div>
+    <div class="stat-card"><div class="stat-icon">⚡</div><div>
+      <div class="stat-value" id="sLatency">—</div>
+      <div class="stat-label">Avg Latency</div></div></div>
+    <div class="stat-card"><div class="stat-icon">🎯</div><div>
+      <div class="stat-value" id="sT95">—</div>
+      <div class="stat-label">T₉₅ Latency</div></div></div>
+  </div>
+
+  <div class="main-layout">
+    <!-- LEFT -->
+    <div class="col-left">
+
+      <!-- Attack Simulator -->
+      <div class="card">
+        <div class="card-header">
+          <span>🔴</span><h2>Attack Simulator (A1–A5)</h2>
+        </div>
+        <div class="attack-grid">
+          <button class="atk-btn a1" id="btnA1" onclick="injectAttack('A1')"
+                  title="A1: MQTT Injection — rogue device, HMAC-SHA256 mismatch">
+            <span class="ac">A1</span><span class="an">MQTT Injection</span>
+            <span class="ad">HMAC mismatch + rogue client</span>
+          </button>
+          <button class="atk-btn a2" id="btnA2" onclick="injectAttack('A2')"
+                  title="A2: Replay Attack — stale timestamp / duplicate seq">
+            <span class="ac">A2</span><span class="an">Replay Attack</span>
+            <span class="ad">Dup seq + stale timestamp</span>
+          </button>
+          <button class="atk-btn a3" id="btnA3" onclick="injectAttack('A3')"
+                  title="A3: Sensor Drift — gradual pH drift (calibration fault)">
+            <span class="ac">A3</span><span class="an">Sensor Drift</span>
+            <span class="ad">Gradual pH/DO calibration shift</span>
+          </button>
+          <button class="atk-btn a4" id="btnA4" onclick="injectAttack('A4')"
+                  title="A4: Unauthorised Device — unknown MAC">
+            <span class="ac">A4</span><span class="an">Unauth Device</span>
+            <span class="ad">Unknown MAC all-topic subscribe</span>
+          </button>
+          <button class="atk-btn a5" id="btnA5" onclick="injectAttack('A5')"
+                  title="A5: Data Poisoning — incremental DO decrement">
+            <span class="ac">A5</span><span class="an">Data Poisoning</span>
+            <span class="ad">Incremental sensor manipulation</span>
+          </button>
+          <button class="atk-btn normal" id="btnNormal" onclick="simulateNormal()"
+                  title="Simulate normal aquaculture readings">
+            <span class="ac">✓</span><span class="an">Normal Mode</span>
+            <span class="ad">Baseline aquaculture readings</span>
+          </button>
+        </div>
+        <div class="atk-status" id="atkStatus"></div>
+      </div>
+
+      <!-- Live Sensor Readings -->
+      <div class="card">
+        <div class="card-header">
+          <span>🌊</span><h2>Live Sensor Readings</h2>
+          <span class="live-badge">LIVE</span>
+        </div>
+        <div id="pondGrid" class="pond-grid">
+          <div class="pond-empty">Waiting for sensor data…</div>
+        </div>
+      </div>
+
+      <!-- 3-Agent MAS Pipeline -->
+      <div class="card">
+        <div class="card-header"><span>🤖</span><h2>3-Agent MAS Pipeline</h2>
+          <span class="badge badge-purple">Section 4.2</span>
+        </div>
+        <div class="pipeline-wrap">
+          <div class="pipeline-row">
+
+            <!-- Agent 1: Sensor & Data Integrity Agent -->
+            <div class="agent-block edge-agent">
+              <div class="agent-label">Edge (Raspberry Pi 4)</div>
+              <div class="agent-node" id="ag-sensor">
+                <div class="ag-ico">🌿</div>
+                <div class="ag-name">Sensor & Data Integrity Agent</div>
+                <div class="ag-tag">Isolation Forest + HMAC + LSTM</div>
+                <div class="ag-tag" style="font-size:10px;opacity:.7">AnomalyEvent(sensor_id, score, δ, confidence)</div>
+                <div class="ag-status" id="st-sensor">idle</div>
+              </div>
+              <!-- Agent 2: Network Security Agent -->
+              <div class="agent-node" id="ag-network">
+                <div class="ag-ico">🛡️</div>
+                <div class="ag-name">Network Security Agent</div>
+                <div class="ag-tag">Suricata 7.0 + MAC whitelist + seq</div>
+                <div class="ag-tag" style="font-size:10px;opacity:.7">ThreatEvent(type, severity, src_ip, mac, SID)</div>
+                <div class="ag-status" id="st-network">idle</div>
+              </div>
+            </div>
+
+            <div class="pipe-arrow">→</div>
+
+            <!-- Agent 3: Orchestrator & Response Agent -->
+            <div class="agent-block cloud-agent">
+              <div class="agent-label">Cloud (Google Cloud Run)</div>
+              <div class="agent-node agent-orchestrator" id="ag-orch">
+                <div class="ag-ico">✨</div>
+                <div class="ag-name">Orchestrator & Response Agent</div>
+                <div class="ag-tag">Gemini 2.0 Flash + CoT + XAI</div>
+                <div class="ag-tag" style="font-size:10px;opacity:.7">IncidentReport + FCM + action log</div>
+                <div class="ag-status" id="st-orch">idle</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /col-left -->
+
+    <!-- RIGHT -->
+    <div class="col-right">
+
+      <!-- Latest Incident XAI Report -->
+      <div class="card card-incident">
+        <div class="card-header">
+          <span>🔍</span><h2>Latest Incident Report (XAI)</h2>
+          <span class="badge badge-purple">Gemini CoT</span>
+          <span class="badge badge-green">4-Layer XAI</span>
+        </div>
+        <div id="latestIncident" class="inc-placeholder">
+          <div style="font-size:48px;opacity:.3">🛡️</div>
+          <p>No incidents yet — run Attack Simulator or Normal Mode.</p>
+        </div>
+      </div>
+
+      <!-- Edge Detection Detail -->
+      <div class="card" id="edgeDetailCard" style="display:none">
+        <div class="card-header"><span>🔌</span><h2>Edge Detection Detail</h2>
+          <span class="badge badge-teal">IF + LSTM + Suricata + Z-score</span></div>
+        <div id="edgeDetail" class="edge-detail-grid"></div>
+      </div>
+
+      <!-- Incident History -->
+      <div class="card">
+        <div class="card-header"><span>📜</span><h2>Incident History</h2>
+          <span class="badge badge-blue" id="incCount">0</span></div>
+        <div id="incidentList" class="incident-list">
+          <div class="inc-empty">No incidents recorded.</div>
+        </div>
+      </div>
+
+    </div><!-- /col-right -->
+  </div><!-- /main-layout -->
+</div><!-- /tab-monitor -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     TAB 2 : XAI EXPLAIN
+════════════════════════════════════════════════════════════════════ -->
+<div id="tab-xai" class="tab-content" style="display:none">
+  <div class="xai-layout">
+
+    <!-- XAI Overview -->
+    <div class="card xai-header-card">
+      <div class="card-header"><span>🔍</span><h2>Explainable AI (XAI) — 4-Layer Design</h2>
+        <span class="badge badge-green">Section 4.5</span>
+      </div>
+      <div class="xai-layers-overview">
+        <div class="xai-layer-card l1">
+          <div class="xai-layer-num">L1</div>
+          <div class="xai-layer-title">Feature-Level Evidence</div>
+          <div class="xai-layer-desc">SHAP values, LSTM ε reconstruction error, Z-score per parameter, cross-sensor Pearson r (pH vs temperature)</div>
+        </div>
+        <div class="xai-layer-card l2">
+          <div class="xai-layer-num">L2</div>
+          <div class="xai-layer-title">Rule-Based Transparency</div>
+          <div class="xai-layer-desc">Suricata SID triggers, HMAC validation status, IP reputation score (AbuseIPDB), MAC whitelist check</div>
+        </div>
+        <div class="xai-layer-card l3">
+          <div class="xai-layer-num">L3</div>
+          <div class="xai-layer-title">Causal Chain Reasoning</div>
+          <div class="xai-layer-desc">Chain-of-Thought 4-step synthesis: evidence → correlation → severity justification → recommended action</div>
+        </div>
+        <div class="xai-layer-card l4">
+          <div class="xai-layer-num">L4</div>
+          <div class="xai-layer-title">Incident Report</div>
+          <div class="xai-layer-desc">Structured IncidentReport with evidence list, causal explanation, calibrated confidence, actionable recommendation</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Last XAI Report Full Detail -->
+    <div class="card" id="xaiDetailCard">
+      <div class="card-header"><span>📋</span><h2>Last XAI Incident — Full Detail</h2>
+        <span class="badge badge-teal" id="xaiIncId">—</span>
+      </div>
+      <div id="xaiDetailContent" class="xai-detail-empty">
+        <div style="font-size:48px;opacity:.3">🔍</div>
+        <p>Run an attack or normal simulation to see the full 4-layer XAI explanation.</p>
+      </div>
+    </div>
+
+    <!-- XAI Example: pH Sensor Drift -->
+    <div class="card">
+      <div class="card-header"><span>📖</span><h2>XAI Reference Example — pH Sensor Drift (A3)</h2>
+        <span class="badge badge-blue">From Section 4.5</span>
+      </div>
+      <div class="xai-example">
+        <div class="xai-ex-row">
+          <div class="xai-ex-label">Observation</div>
+          <div class="xai-ex-content">pH increased from 7.5 → 8.3 over 4 hours</div>
+        </div>
+        <div class="xai-ex-row l1-bg">
+          <div class="xai-ex-label">L1 — Feature Evidence</div>
+          <div class="xai-ex-content">
+            LSTM reconstruction error ε = 0.42 (> threshold 0.25)<br>
+            Pearson r (pH vs temperature): 0.78 → 0.21 (correlation breakdown)<br>
+            SHAP top feature: <code>ph</code> (highest attribution)
+          </div>
+        </div>
+        <div class="xai-ex-row l2-bg">
+          <div class="xai-ex-label">L2 — Rule Evidence</div>
+          <div class="xai-ex-content">No Suricata alert triggered · HMAC valid · MAC whitelisted · AbuseScore = 0</div>
+        </div>
+        <div class="xai-ex-row l3-bg">
+          <div class="xai-ex-label">L3 — Causal Chain</div>
+          <div class="xai-ex-content">
+            Sensor [pH=8.3, drift +0.8 over 4h, LSTM ε=0.42↑, SHAP-top=ph] |
+            Network [HMAC=OK, no Suricata alert, AbuseScore=0] |
+            <strong>→ LIKELY SENSOR FAULT: ML flags anomaly, no network attack detected</strong>
+          </div>
+        </div>
+        <div class="xai-ex-row l4-bg">
+          <div class="xai-ex-label">L4 — Conclusion</div>
+          <div class="xai-ex-content">
+            <span class="sev-badge sev-WARNING">WARNING</span>
+            Anomaly due to sensor calibration drift (A3), NOT external attack.<br>
+            Confidence: 87% · Recommended: Recalibrate pH sensor within 12 hours.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- XAI Example: MQTT Injection -->
+    <div class="card">
+      <div class="card-header"><span>📖</span><h2>XAI Reference Example — MQTT Injection (A1)</h2>
+        <span class="badge badge-red">Attack Scenario</span>
+      </div>
+      <div class="xai-example">
+        <div class="xai-ex-row">
+          <div class="xai-ex-label">Observation</div>
+          <div class="xai-ex-content">DO suddenly dropped from 5.8 → 0.5 mg/L from unauthenticated device</div>
+        </div>
+        <div class="xai-ex-row l1-bg">
+          <div class="xai-ex-label">L1 — Feature Evidence</div>
+          <div class="xai-ex-content">
+            DO: 5.8 → 0.5 mg/L (sudden, δ = -5.3)<br>
+            LSTM error ε = 0.43 (> threshold 0.25) ↑<br>
+            Isolation Forest: ANOMALY (confidence 88%)
+          </div>
+        </div>
+        <div class="xai-ex-row l2-bg">
+          <div class="xai-ex-label">L2 — Rule Evidence</div>
+          <div class="xai-ex-content">
+            Suricata SID 9001: "ET MQTT AUTH credential mismatch — rogue client" ↑<br>
+            HMAC: <strong>FAIL</strong> · MAC: not whitelisted · AbuseScore = 74
+          </div>
+        </div>
+        <div class="xai-ex-row l3-bg">
+          <div class="xai-ex-label">L3 — Causal Chain</div>
+          <div class="xai-ex-content">
+            Sensor [DO=0.5 anomaly, LSTM ε=0.43↑, IF=ANOMALY] |
+            Network [HMAC=FAIL, SID=9001 MQTT-AUTH, AbuseScore=74] |
+            <strong>→ CONFIRMED ATTACK (A1): both sensor + network streams converge</strong>
+          </div>
+        </div>
+        <div class="xai-ex-row l4-bg">
+          <div class="xai-ex-label">L4 — Conclusion</div>
+          <div class="xai-ex-content">
+            <span class="sev-badge sev-ATTACK_CONFIRMED">ATTACK CONFIRMED</span>
+            MQTT Injection (A1) by rogue device. Confidence: 92%.<br>
+            Action: Block IP + isolate device + alert farm operator via FCM.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /tab-xai -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     TAB 3 : EXPERIMENT LAB
+════════════════════════════════════════════════════════════════════ -->
+<div id="tab-experiment" class="tab-content" style="display:none">
+  <div class="exp-layout">
+    <div class="card exp-config">
+      <div class="card-header"><span>⚙️</span><h2>Experiment Configuration</h2></div>
+      <div class="exp-form">
+        <label>Replications per cell</label>
+        <input id="expReps" type="number" min="1" max="20" value="5">
+        <label>Conditions to test</label>
+        <div class="checkbox-group" id="expConditions">
+          <label><input type="checkbox" value="C1" checked> C1 — Z-score Only (baseline)</label>
+          <label><input type="checkbox" value="C2" checked> C2 — Suricata Only (network)</label>
+          <label><input type="checkbox" value="C3" checked> C3 — LSTM Only (temporal)</label>
+          <label><input type="checkbox" value="C4" checked> C4 — Full MAS + XAI (proposed)</label>
+        </div>
+        <label>Attack categories</label>
+        <div class="checkbox-group" id="expAttacks">
+          <label><input type="checkbox" value="A1" checked> A1 — MQTT Injection</label>
+          <label><input type="checkbox" value="A2" checked> A2 — Replay Attack</label>
+          <label><input type="checkbox" value="A3" checked> A3 — Sensor Drift</label>
+          <label><input type="checkbox" value="A4" checked> A4 — Unauth Device</label>
+          <label><input type="checkbox" value="A5" checked> A5 — Data Poisoning</label>
+        </div>
+        <div class="exp-info">
+          <strong>Design:</strong> 4×5 mixed factorial, Latin-square ordering (seed=2026)<br>
+          <em>Total trials = conditions × attacks × reps</em>
+        </div>
+        <button class="exp-run-btn" id="expRunBtn" onclick="runExperiment()">
+          🧪 Run Controlled Experiment
+        </button>
+        <div class="exp-status" id="expStatus"></div>
+      </div>
+    </div>
+
+    <div class="card exp-log-card">
+      <div class="card-header"><span>📋</span><h2>Experiment Log</h2></div>
+      <div id="expLog" class="exp-log">
+        <div class="exp-log-empty">Configure and run the experiment.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     TAB 4 : METRICS
+════════════════════════════════════════════════════════════════════ -->
+<div id="tab-metrics" class="tab-content" style="display:none">
+  <div class="met-layout">
+    <div id="metricsEmpty" class="card met-empty">
+      <div style="font-size:48px;margin-bottom:16px">📊</div>
+      <p>Run the Experiment Lab to generate metrics.</p>
+      <p style="opacity:.5;font-size:12px">or reload if experiment was run in another session.</p>
+      <button class="exp-run-btn" style="margin-top:16px" onclick="fetchExperimentResults()">
+        🔄 Load Existing Results
+      </button>
+    </div>
+
+    <div id="metricsContent" style="display:none">
+      <!-- Comparison table -->
+      <div class="card">
+        <div class="card-header"><span>📊</span><h2>Condition Comparison (C1–C4)</h2>
+          <span class="badge badge-purple">4 baselines</span></div>
+        <div class="table-wrap">
+          <table class="metrics-table" id="metricsTable">
+            <thead>
+              <tr><th>Condition</th><th>N</th><th>DR %↑</th><th>FPR %↓</th>
+                  <th>Precision</th><th>Recall</th><th>F1↑</th><th>T₉₅ (ms)↓</th></tr>
+            </thead>
+            <tbody id="metricsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Per-attack performance -->
+      <div class="card">
+        <div class="card-header"><span>⚔️</span><h2>Per-Attack Performance (C4 Full MAS)</h2></div>
+        <div class="table-wrap">
+          <table class="metrics-table" id="attackTable">
+            <thead>
+              <tr><th>Attack</th><th>Type</th><th>TP</th><th>FN</th><th>DR %</th>
+                  <th>FPR %</th><th>F1</th></tr>
+            </thead>
+            <tbody id="attackTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Statistical tests -->
+      <div class="card">
+        <div class="card-header"><span>📐</span><h2>Statistical Significance (Paired t-test)</h2>
+          <span class="badge badge-teal">Bonferroni corrected</span></div>
+        <div id="statTests" class="stat-tests"></div>
+      </div>
+
+      <!-- Visual bar chart -->
+      <div class="card">
+        <div class="card-header"><span>📈</span><h2>Detection Rate Comparison</h2></div>
+        <div id="drBarchart" class="dr-barchart"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     TAB 5 : ARCHITECTURE
+════════════════════════════════════════════════════════════════════ -->
+<div id="tab-architecture" class="tab-content" style="display:none">
+  <div class="arch-layout">
+    <div class="card">
+      <div class="card-header"><span>🏗️</span><h2>Four-Layer Cyber-Physical Architecture</h2>
+        <span class="badge badge-blue">Section 4.1</span>
+      </div>
+      <div class="arch-diagram">
+
+        <div class="arch-layer arch-iot">
+          <div class="arch-layer-label">Layer 1 — IoT Sensor Edge</div>
+          <div class="arch-boxes">
+            <div class="arch-box">
+              <div class="arch-box-icon">📟</div>
+              <div class="arch-box-title">ESP32-WROOM-32</div>
+              <div class="arch-box-spec">DO · pH · Temp · Salinity<br>Atlas Scientific EZO + DS18B20<br>30s sampling interval</div>
+            </div>
+            <div class="arch-box">
+              <div class="arch-box-icon">🔐</div>
+              <div class="arch-box-title">HMAC-SHA256</div>
+              <div class="arch-box-spec">Device-unique secret<br>MQTT TLS 1.3<br>Mutual auth</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-arrow-v">↓ MQTT TLS 1.3</div>
+
+        <div class="arch-layer arch-edge">
+          <div class="arch-layer-label">Layer 2 — Edge Gateway (Raspberry Pi 4, 4 GB)</div>
+          <div class="arch-boxes">
+            <div class="arch-box">
+              <div class="arch-box-icon">📡</div>
+              <div class="arch-box-title">Eclipse Mosquitto 2.x</div>
+              <div class="arch-box-spec">MQTT Broker<br>QoS 1 · TLS 1.3</div>
+            </div>
+            <div class="arch-box arch-box-agent">
+              <div class="arch-box-icon">🌿</div>
+              <div class="arch-box-title">Agent 1 — Sensor & Data Integrity</div>
+              <div class="arch-box-spec">Isolation Forest + SHAP<br>LSTM Autoencoder (ε)<br>HMAC validation<br>Z-score pre-filter (σ=3, 10-min)</div>
+            </div>
+            <div class="arch-box arch-box-agent">
+              <div class="arch-box-icon">🛡️</div>
+              <div class="arch-box-title">Agent 2 — Network Security</div>
+              <div class="arch-box-spec">Suricata 7.0 IDS<br>Custom MQTT rules (SID 9001–9005)<br>MAC whitelisting<br>Seq validation + IP reputation</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-arrow-v">↓ Summarised events · ~80% bandwidth reduction</div>
+
+        <div class="arch-layer arch-cloud">
+          <div class="arch-layer-label">Layer 3 — Cloud Intelligence (Google Cloud Run)</div>
+          <div class="arch-boxes">
+            <div class="arch-box arch-box-highlight">
+              <div class="arch-box-icon">✨</div>
+              <div class="arch-box-title">Agent 3 — Orchestrator & Response</div>
+              <div class="arch-box-spec">Gemini 2.0 Flash<br>Chain-of-Thought (4-step)<br>4-Layer XAI reasoning<br>FAISS k-NN historical memory<br>FCM + Firebase RTDB + PDF</div>
+            </div>
+            <div class="arch-box">
+              <div class="arch-box-icon">🌐</div>
+              <div class="arch-box-title">FastAPI Backend</div>
+              <div class="arch-box-spec">REST + WebSocket<br>Dashboard · API · Experiment<br>v3.0.0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-arrow-v">↓ FCM push (T₉₅ &lt; 20s)</div>
+
+        <div class="arch-layer arch-ui">
+          <div class="arch-layer-label">Layer 4 — Mobile Interface</div>
+          <div class="arch-boxes">
+            <div class="arch-box">
+              <div class="arch-box-icon">📱</div>
+              <div class="arch-box-title">Flutter App</div>
+              <div class="arch-box-spec">FCM push notifications<br>Structured IncidentReport<br>Farm operator UI</div>
+            </div>
+            <div class="arch-box">
+              <div class="arch-box-icon">🖥️</div>
+              <div class="arch-box-title">Web Dashboard</div>
+              <div class="arch-box-spec">Real-time WebSocket<br>4-Layer XAI · SHAP · CoT<br>Experiment metrics</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 3-Agent System Design -->
+    <div class="card">
+      <div class="card-header"><span>🤖</span><h2>Multi-Agent System Design (Section 4.2)</h2>
+        <span class="badge badge-purple">3 Agents</span>
+      </div>
+      <div class="agent-table-wrap">
+        <table class="metrics-table">
+          <thead>
+            <tr>
+              <th>Agent</th>
+              <th>Detection Method / Tools</th>
+              <th>Input Stream</th>
+              <th>Output Object</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Sensor &amp; Data Integrity Agent</strong><br><span style="opacity:.6;font-size:11px">Edge — Raspberry Pi 4</span></td>
+              <td>Isolation Forest (Scikit-learn)<br>HMAC signature validation<br>Threshold + cross-sensor correlation</td>
+              <td>MQTT sensor data<br>(DO, pH, temperature, salinity)</td>
+              <td><code>AnomalyEvent(sensor_id, score, baseline_δ, confidence_pct)</code></td>
+            </tr>
+            <tr>
+              <td><strong>Network Security Agent</strong><br><span style="opacity:.6;font-size:11px">Edge — Raspberry Pi 4</span></td>
+              <td>Suricata 7.0 (custom MQTT rules)<br>MAC address whitelisting<br>Sequence number validation<br>IP reputation check</td>
+              <td>Suricata alerts<br>Network metadata<br>MQTT headers</td>
+              <td><code>ThreatEvent(type, severity, src_ip, mac, rule_sid)</code></td>
+            </tr>
+            <tr>
+              <td><strong>Orchestrator &amp; Response Agent</strong><br><span style="opacity:.6;font-size:11px">Cloud — Google Cloud Run</span></td>
+              <td>Gemini 2.0 Flash + CoT prompting<br>4-Layer XAI synthesis<br>FAISS k-NN memory</td>
+              <td>Events from Agent 1 + Agent 2</td>
+              <td><code>IncidentReport(severity, summary, explanation, recommendation)</code><br>+ FCM/SMS alert + action log</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Research Objectives -->
+    <div class="card">
+      <div class="card-header"><span>🎯</span><h2>Research Objectives (RO1–RO4)</h2></div>
+      <div class="ro-list">
+        <div class="ro-item">
+          <div class="ro-num">RO1</div>
+          <div class="ro-content">
+            <strong>MQTT Threat Taxonomy A1–A5</strong><br>
+            Define and implement 5 MQTT-layer attack vectors targeting aquaculture IoT systems.
+            A1: MQTT Injection, A2: Replay, A3: Sensor Drift, A4: Unauth Device, A5: Data Poisoning.
+          </div>
+        </div>
+        <div class="ro-item">
+          <div class="ro-num">RO2</div>
+          <div class="ro-content">
+            <strong>Hybrid Anomaly Detection at Edge</strong><br>
+            Combine Isolation Forest (spatial) + LSTM Autoencoder (temporal) + Suricata IDS (network)
+            on Raspberry Pi 4. Z-score pre-filter reduces cloud bandwidth by ~80%.
+          </div>
+        </div>
+        <div class="ro-item">
+          <div class="ro-num">RO3</div>
+          <div class="ro-content">
+            <strong>Gemini 2.0 Flash CoT + XAI</strong><br>
+            4-layer XAI design: feature-level (SHAP, LSTM ε, Pearson r) + rule-based (Suricata SID) +
+            causal reasoning (CoT 4-step) + IncidentReport. System explains <em>why</em> an anomaly occurred.
+          </div>
+        </div>
+        <div class="ro-item">
+          <div class="ro-num">RO4</div>
+          <div class="ro-content">
+            <strong>Statistical Validation</strong><br>
+            4×5 mixed factorial experiment (n≥100 trials, Latin-square ordering),
+            paired t-test with Bonferroni correction, Cohen's d effect size.
+            H₁: DR(MAS) > DR(best baseline), p &lt; α/3 = 0.0167.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- XAI Note from supervisor -->
+    <div class="card card-note">
+      <div class="card-header"><span>📝</span><h2>Supervisor Feedback — XAI Requirement</h2></div>
+      <div class="note-content">
+        <div class="note-problem">
+          <strong>⚠️ Problem (without XAI):</strong> System reports "pH anomaly" but doesn't explain:
+          <ul>
+            <li>How is it anomalous? (direction, magnitude, duration)</li>
+            <li>Why is it anomalous? (ML evidence: LSTM ε, IF score, SHAP)</li>
+            <li>Where did it come from? Internal (sensor fault/calibration drift) vs External (MQTT injection attack)</li>
+          </ul>
+          This makes alerts untrustworthy and ignored by farm operators.
+        </div>
+        <div class="note-solution">
+          <strong>✅ Solution (with 4-Layer XAI):</strong>
+          <ul>
+            <li><strong>L1 Data:</strong> pH=8.3 (+0.8 drift), LSTM ε=0.42↑, SHAP-top=pH, Pearson-r drop</li>
+            <li><strong>L2 Rules:</strong> No Suricata alert, HMAC valid → no network attack</li>
+            <li><strong>L3 Causal:</strong> Sensor fault (A3), not external attack</li>
+            <li><strong>L4 Report:</strong> Severity=WARNING, Confidence=87%, Action=recalibrate pH sensor</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /tab-architecture -->
+
+
+<!-- ── TOAST CONTAINER ─────────────────────────────────────────────── -->
+<div id="toastBox" class="toast-box"></div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
